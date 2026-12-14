@@ -256,7 +256,7 @@ function manualMergeRestriction(classification, removedFiles) {
   }
 
   if (classification.category === CATEGORY.DEPENDENCY_REVIEW) {
-    return 'This Dependabot update is not an eligible stable patch and cannot be auto-merged.';
+    return 'This Dependabot update is not an eligible stable patch or minor update and cannot be auto-merged.';
   }
 
   return null;

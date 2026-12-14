@@ -117,8 +117,8 @@ function validDependabotMetadata(metadata) {
  * Classifies a pull request into one of the managed categories.
  * Categories:
  * - MANUAL: Requires manual review.
- * - DEPENDENCY_PATCH: Dependabot supplied a verified stable patch at or above 1.0.0.
- * - DEPENDENCY_REVIEW: The dependency update is not an eligible stable patch.
+ * - DEPENDENCY_PATCH: Dependabot supplied a verified stable patch or minor update at or above 1.0.0.
+ * - DEPENDENCY_REVIEW: The dependency update is not an eligible stable patch or minor update.
  * - TRANSLATION: Only configured translation files changed.
  * @param {ClassificationInput} input
  * @returns {{category: string, reason: string}}
@@ -137,14 +137,23 @@ function classifyPullRequest(input) {
     }
 
     const metadata = input.dependabotMetadata;
-    const stablePatch =
-      metadata.updateType === 'version-update:semver-patch' &&
+    const stablePatchOrMinor =
+      [
+        'version-update:semver-patch',
+        'version-update:semver-minor'
+      ].includes(metadata.updateType) &&
       isAtLeastOne(metadata.previousVersion) &&
       isAtLeastOne(metadata.newVersion);
-    if (stablePatch) {
-      return { category: CATEGORY.DEPENDENCY_PATCH, reason: 'Dependabot supplied a verified stable patch at or above 1.0.0.' };
+    if (stablePatchOrMinor) {
+      return {
+        category: CATEGORY.DEPENDENCY_PATCH,
+        reason: 'Dependabot supplied a verified stable patch or minor update at or above 1.0.0.'
+      };
     }
-    return { category: CATEGORY.DEPENDENCY_REVIEW, reason: 'The dependency update is not an eligible stable patch.' };
+    return {
+      category: CATEGORY.DEPENDENCY_REVIEW,
+      reason: 'The dependency update is not an eligible stable patch or minor update.'
+    };
   }
 
   if (

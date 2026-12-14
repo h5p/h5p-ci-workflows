@@ -45,21 +45,21 @@ jobs:
     uses: h5p/h5p-ci-workflows/.github/workflows/pull-request-policy.yml@<full-commit-sha>
     with:
       policy-ref: <full-commit-sha>
-      required-checks: '["ci / validate-translations", "ci / build"]'
+      required-checks: '["ci / validate-translations", "ci / build", "ci / content-type-e2e"]'
       translation-paths: '["language/*.json"]'
-      fallback-owner: h5p/core
+      fallback-owner: h5p/Valhalla
       merge-method: merge
       policy-check-name: H5P policy approval
 ```
 
-`required-checks` values must exactly match GitHub check-run names. The initial policy run leaves its required policy check pending while validation runs. When the `CI` workflow completes, `workflow_run` starts a fresh policy evaluation, enables GitHub auto-merge while the policy check is still pending, and then completes the policy check. Branch protection remains the final merge gate. Failed checks keep the pull request open.
+`required-checks` values must exactly match GitHub check-run names and must include every enabled CI job. In particular, callers with `run-e2e: true` must include `ci / content-type-e2e`; callers should include `ci / build` only when `run-build: true` (and a `package.json` exists), and `ci / test` only when `run-tests: true`. The initial policy run leaves its required policy check pending while validation runs. When the `CI` workflow completes, `workflow_run` starts a fresh policy evaluation, enables GitHub auto-merge while the policy check is still pending, and then completes the policy check. Branch protection remains the final merge gate. Failed checks keep the pull request open.
 
 The caller policy workflow, including the `workflow_run` trigger, must exist on the caller repository's default branch. The value in `workflows: [CI]` must match the CI workflow's top-level `name`. GitHub does not replay completion events from before the trigger was added; rerun the completed CI workflow or the PR policy workflow once for an already-pending pull request. 
 The policy job is skipped for draft pull requests and runs when the PR is marked ready for review.
 
-GitHub natively requests reviewers from the root `CODEOWNERS` file. The policy backfills missing **user** CODEOWNERS only, as `GITHUB_TOKEN` cannot assign org teams. A GitHub App with organization members read is required if the workflow itself should request `@org/team` reviewers. For categories that do not require approval, such as translation-only and eligible dependency patch pull requests, the policy removes matching owner requests (users and teams already on the PR) before enabling auto-merge. For all other categories, the CODEOWNER request remains until an applicable owner approves the current head.
+Content type repositories are owned by `@h5p/Valhalla` unless a repository-specific Aurora ownership decision applies. GitHub natively requests reviewers from the root `CODEOWNERS` file. The policy backfills missing **user** CODEOWNERS only, as `GITHUB_TOKEN` cannot assign org teams. A GitHub App with organization members read is required if the workflow itself should request `@org/team` reviewers. For categories that do not require approval, such as translation-only and eligible dependency patch pull requests, the policy removes matching owner requests (users and teams already on the PR) before enabling auto-merge. For all other categories, the CODEOWNER request remains until an applicable owner approves the current head.
 
-Dependabot auto-merge is limited to verified PRs where every commit belongs to `dependabot[bot]` and every updated dependency is a stable semantic-version patch. Grouped updates use Dependabot's highest `update-type`, so a group is eligible only when that value is `semver-patch` and the reported versions are stable and at least `1.0.0`. Missing or malformed metadata, pre-1.0 updates, prereleases, mixed update levels, and maintainer commits require manual review.
+Dependabot auto-merge is limited to verified PRs where every commit belongs to `dependabot[bot]` and every updated dependency is a stable semantic-version patch or minor update. Grouped updates use Dependabot's highest `update-type`, so a group is eligible only when that value is `semver-patch` or `semver-minor` and the reported versions are stable and at least `1.0.0`. Missing or malformed metadata, pre-1.0 updates, prereleases, major updates, and maintainer commits require manual review.
 
 File deletions never auto-merge, but the policy check still succeeds so a maintainer can merge. Renames are classified from both the old and new path.
 
